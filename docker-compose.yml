@@ -12,10 +12,11 @@ services:
       - mongo-data:/data/db
       - mongo-config:/data/configdb
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 })"]
+      test: ["CMD-SHELL", "echo > /dev/tcp/localhost/27017"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
   orion:
     image: fiware/orion-ld:${ORION_LD_VERSION}
     container_name: cloudbike-orion
