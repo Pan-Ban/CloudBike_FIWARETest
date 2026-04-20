@@ -1,0 +1,46 @@
+services:
+  mongo-db:
+    image: mongo:${MONGO_DB_VERSION}
+    container_name: cloudbike-mongo
+    hostname: mongo-db
+    restart: unless-stopped
+    networks:
+      - cloudbike-net
+    ports:
+      - "127.0.0.1:${MONGO_DB_PORT}:27017"
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 })"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  orion:
+    image: fiware/orion-ld:${ORION_LD_VERSION}
+    container_name: cloudbike-orion
+    hostname: orion
+    restart: unless-stopped
+    depends_on:
+      mongo-db:
+        condition: service_healthy
+    networks:
+      - cloudbike-net
+    ports:
+      - "${ORION_LD_PORT}:1026"
+    environment:
+      - ORIONLD_MONGO_HOST=mongo-db
+      - ORIONLD_MULTI_SERVICE=${ORIONLD_MULTI_SERVICE}
+      - ORIONLD_DISABLE_FILE_LOG=TRUE
+    command: -dbhost mongo-db -logLevel ${ORIONLD_LOG_LEVEL}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "-s", "http://localhost:1026/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+networks:
+  cloudbike-net:
+    name: cloudbike-net
+volumes:
+  mongo-data:
+  mongo-config:
